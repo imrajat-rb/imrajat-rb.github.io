@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rajat Bhardwaj — GPU Systems Research</title>
+<meta name="description" content="GPU systems researcher and engineer. Low-level GPU profiling, memory tracing, and hardware-software co-design.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg:#0a0d10;
+    --bg-raised:#10151a;
+    --bg-line:#161c22;
+    --border:#232b32;
+    --text:#e4e8eb;
+    --muted:#7c8894;
+    --dim:#4a545e;
+    --amber:#ffab5e;
+    --amber-dim:#8a6339;
+    --teal:#5fd8c7;
+    --teal-dim:#2f6b62;
+    --red:#ff6b6b;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  ::selection{background:var(--amber-dim); color:#fff;}
+
+  a{color:var(--teal); text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  /* scanline texture */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.012) 0px,
+      rgba(255,255,255,0.012) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+    pointer-events:none;
+    z-index:1000;
+  }
+
+  .wrap{max-width:820px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    border-bottom:1px solid var(--border);
+    padding:14px 0;
+    position:sticky; top:0;
+    background:rgba(10,13,16,0.9);
+    backdrop-filter:blur(8px);
+    z-index:100;
+  }
+  .topbar .wrap{display:flex; justify-content:space-between; align-items:center;}
+  .topbar-id{font-size:13px; color:var(--muted);}
+  .topbar-id .dot{color:var(--teal);}
+  .topbar-links{display:flex; gap:20px; font-size:13px;}
+  .topbar-links a{color:var(--muted);}
+  .topbar-links a:hover{color:var(--teal); text-decoration:none;}
+
+  /* ---------- HERO / BOOT LOG ---------- */
+  .hero{padding:64px 0 40px;}
+  .boot-log{
+    font-size:13px;
+    color:var(--dim);
+    margin-bottom:36px;
+    min-height:132px;
+  }
+  .boot-log div{margin-bottom:4px; opacity:0; animation:fadeIn 0.4s forwards;}
+  .boot-log .tag{color:var(--teal-dim); margin-right:8px;}
+  .boot-log .ok{color:var(--teal);}
+  @keyframes fadeIn{to{opacity:1;}}
+
+  .hero h1{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:38px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+    line-height:1.15;
+    margin-bottom:10px;
+  }
+  .hero h1 .cursor{
+    display:inline-block; width:9px; height:30px;
+    background:var(--amber);
+    margin-left:4px; vertical-align:-4px;
+    animation:blink 1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0;}}
+
+  .hero .role{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:15px;
+    color:var(--amber);
+    margin-bottom:18px;
+  }
+  .hero p.lead{
+    font-size:16px;
+    color:var(--muted);
+    max-width:640px;
+    margin-bottom:26px;
+  }
+  .hero-meta{
+    display:flex; flex-wrap:wrap; gap:8px 16px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--dim);
+  }
+  .hero-meta a{color:var(--dim);}
+  .hero-meta a:hover{color:var(--teal);}
+  .hero-meta span::before{content:"·"; margin-right:16px; color:var(--border);}
+  .hero-meta span:first-child::before{content:none;}
+
+  /* ---------- SECTION SHELL ---------- */
+  section{padding:38px 0; border-top:1px solid var(--border);}
+  .section-head{
+    display:flex; align-items:baseline; gap:10px;
+    margin-bottom:24px;
+  }
+  .section-head .idx{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px; color:var(--amber-dim);
+  }
+  .section-head h2{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:600;
+  }
+
+  /* ---------- PUBLICATION CARD ---------- */
+  .pub-card{
+    background:var(--bg-raised);
+    border:1px solid var(--border);
+    border-left:2px solid var(--teal);
+    border-radius:4px;
+    padding:20px 22px;
+  }
+  .pub-card .venue{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--teal);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:8px;
+  }
+  .pub-card h3{font-size:16px; font-weight:600; margin-bottom:8px; line-height:1.4;}
+  .pub-card .role{font-size:13px; color:var(--muted); margin-bottom:10px;}
+  .pub-card .doi{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--dim);}
+
+  /* ---------- PROJECTS AS TRACE ENTRIES ---------- */
+  .trace{
+    border:1px solid var(--border);
+    border-radius:4px;
+    margin-bottom:16px;
+    overflow:hidden;
+  }
+  .trace-head{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 18px;
+    background:var(--bg-raised);
+    cursor:default;
+  }
+  .trace-head h3{font-size:15px; font-weight:600;}
+  .trace-head .period{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--dim); white-space:nowrap;}
+  .trace-body{padding:16px 18px; font-size:14px; color:var(--muted);}
+  .trace-body ul{list-style:none;}
+  .trace-body li{
+    position:relative; padding-left:18px; margin-bottom:10px;
+  }
+  .trace-body li::before{
+    content:"›"; position:absolute; left:0; color:var(--teal-dim);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .trace-body li:last-child{margin-bottom:0;}
+  .metric{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--amber);
+    font-weight:600;
+  }
+  .stack{
+    display:flex; flex-wrap:wrap; gap:6px;
+    padding:0 18px 16px;
+  }
+  .stack span{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    background:var(--bg-line);
+    border:1px solid var(--border);
+    padding:3px 8px;
+    border-radius:3px;
+  }
+
+  /* ---------- SKILLS GRID (spec-sheet style) ---------- */
+  .spec-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1px;
+    background:var(--border);
+    border:1px solid var(--border);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .spec-row{background:var(--bg-raised); padding:16px 18px;}
+  .spec-row .k{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--amber-dim);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:6px;
+  }
+  .spec-row .v{font-size:13.5px; color:var(--muted); line-height:1.55;}
+
+  @media (max-width:640px){
+    .spec-grid{grid-template-columns:1fr;}
+    .hero h1{font-size:28px;}
+  }
+
+  /* ---------- EXPERIENCE ---------- */
+  .exp-entry{margin-bottom:4px;}
+  .exp-entry .top{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px;}
+  .exp-entry h3{font-size:15px; font-weight:600;}
+  .exp-entry .org{font-size:13px; color:var(--teal); font-family:'IBM Plex Mono',monospace;}
+  .exp-entry .period{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--dim);}
+  .exp-entry ul{list-style:none; margin-top:10px;}
+  .exp-entry li{position:relative; padding-left:18px; margin-bottom:8px; font-size:14px; color:var(--muted);}
+  .exp-entry li::before{content:"›"; position:absolute; left:0; color:var(--teal-dim); font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- AWARDS ---------- */
+  .awards{font-family:'IBM Plex Mono',monospace; font-size:13.5px; color:var(--muted);}
+  .awards div{
+    display:flex; justify-content:space-between;
+    padding:9px 0;
+    border-bottom:1px dashed var(--border);
+  }
+  .awards div:last-child{border-bottom:none;}
+  .awards .val{color:var(--amber);}
+
+  /* ---------- FOOTER / CONTACT ---------- */
+  footer{padding:40px 0 60px; border-top:1px solid var(--border);}
+  footer .prompt{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    color:var(--muted);
+    margin-bottom:18px;
+  }
+  footer .prompt .amber{color:var(--amber);}
+  .contact-links{display:flex; flex-wrap:wrap; gap:14px;}
+  .contact-links a{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    border:1px solid var(--border);
+    padding:8px 14px;
+    border-radius:4px;
+    color:var(--text);
+    transition:border-color 0.15s, color 0.15s;
+  }
+  .contact-links a:hover{border-color:var(--teal); color:var(--teal); text-decoration:none;}
+  footer .end{margin-top:30px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--dim);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="topbar-id mono"><span class="dot">●</span> rajat@systems ~ </div>
+    <div class="topbar-links">
+      <a href="#publication">publication</a>
+      <a href="#projects">projects</a>
+      <a href="#skills">skills</a>
+      <a href="#activity">activity</a>
+      <a href="#contact">contact</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="boot-log mono" id="bootLog"></div>
+
+    <h1>Rajat Bhardwaj<span class="cursor"></span></h1>
+    <div class="role">GPU Systems Researcher &amp; Performance Engineer</div>
+    <p class="lead">
+      Building low-level GPU profiling tools and tracing methodologies for large-scale AI systems —
+      warp-level memory behavior, NCCL kernel dynamics, and hardware-software co-design for
+      next-gen interconnects.
+    </p>
+    <div class="hero-meta">
+      <span>Delhi, India</span>
+      <span><a href="mailto:rajatbhardwajdelhi@gmail.com">rajatbhardwajdelhi@gmail.com</a></span>
+      <span><a href="https://www.linkedin.com/in/rb777" target="_blank">linkedin.com/in/rb777</a></span>
+    </div>
+  </div>
+
+  <section id="publication">
+    <div class="section-head">
+      <span class="idx mono">01</span>
+      <h2>Publication</h2>
+    </div>
+    <div class="pub-card">
+      <div class="venue">ACM SIGCOMM '26 Workshop · MemNetAI</div>
+      <h3>Enabling Hardware-Software Co-Design for Large-Scale AI Systems via Fine-Grained GPU Memory Tracing</h3>
+      <div class="role">Co-author · Workshop on Memory-Semantic Networking for AI-Scale Systems, Denver, CO, USA, 2026</div>
+      <div class="doi">DOI: 10.1145/3789240.3822570</div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="section-head">
+      <span class="idx mono">02</span>
+      <h2>Projects</h2>
+    </div>
+
+    <div class="trace">
+      <div class="trace-head">
+        <h3>Fine-Grained GPU Memory Tracing for AI Systems</h3>
+        <span class="period">Aug '25 – Aug '26</span>
+      </div>
+      <div class="trace-body">
+        <ul>
+          <li>Low-overhead GPU memory tracing framework — <span class="metric">~5% overhead</span> in execution time — using CUPTI PC sampling, CUDA, and SASS-level correlation to capture warp-level memory behavior.</li>
+          <li>Built an LD_PRELOAD-based runtime instrumentation pipeline to auto-extract CUBIN/SASS binaries and correlate sampled program counters with decoded GPU instructions.</li>
+          <li>Avoids the high overhead of instruction-level frameworks like NVBit while preserving temporal execution characteristics.</li>
+          <li>Evaluated on distributed NanoGPT training across NVIDIA H100/H200 — identified memory bottlenecks, warp stall behavior, and hierarchy utilization.</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <span>CUPTI</span><span>PC Sampling</span><span>SASS</span><span>CUDA</span><span>H100/H200</span>
+      </div>
+    </div>
+
+    <div class="trace">
+      <div class="trace-head">
+        <h3>QUILL — Work-Stealing Runtime &amp; Energy-Aware Scheduling</h3>
+        <span class="period">Jan '26 – Apr '26</span>
+      </div>
+      <div class="trace-body">
+        <ul>
+          <li>Lock-aware work-stealing scheduler for fine-grained async-finish parallelism.</li>
+          <li>Receiver-initiated stealing + adaptive task granularity control — <span class="metric">21% speedup</span> over baseline scheduling on test benchmarks.</li>
+          <li>Runtime dynamic concurrency throttling (DCT) using hardware performance counters (JPI); feedback-driven control loop modulating DOP at runtime — <span class="metric">~15% energy efficiency</span> gain at comparable throughput.</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <span>C/C++</span><span>Work-Stealing</span><span>JPI Counters</span><span>Multicore</span>
+      </div>
+    </div>
+
+    <div class="trace">
+      <div class="trace-head">
+        <h3>Low-Level Profiling of NCCL GPU Kernels</h3>
+        <span class="period">Mar '25 – May '26</span>
+      </div>
+      <div class="trace-body">
+        <ul>
+          <li>Custom profiling workflows on CUPTI, PC sampling, and NVBit to capture fine-grained NCCL CUDA kernel behavior.</li>
+          <li>Static + dynamic instrumentation at the PTX/SASS level to study instruction-level execution and stall behavior.</li>
+          <li>Characterized major memory access patterns and bottleneck sources across kernels.</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <span>NCCL</span><span>NVBit</span><span>PTX/SASS</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="section-head">
+      <span class="idx mono">03</span>
+      <h2>Skills</h2>
+    </div>
+    <div class="spec-grid">
+      <div class="spec-row">
+        <div class="k">GPU / CUDA</div>
+        <div class="v">CUDA, NCCL, GPU Micro-architecture, CUPTI (incl. PC Sampling), NVBit, Nsight Systems/Compute, PTX/SASS Instrumentation</div>
+      </div>
+      <div class="spec-row">
+        <div class="k">Datacenter Networking</div>
+        <div class="v">ECMP, RDMA, RoCEv2, Congestion Control, Switch &amp; Host-based Load Balancing, Low-Latency Tuning for AI/ML GPU Comms</div>
+      </div>
+      <div class="spec-row">
+        <div class="k">AI/ML Systems</div>
+        <div class="v">Collective Communication, Distributed Training (Multi-GPU/Multi-Node), KV Cache Management, vLLM, PyTorch, Chakra</div>
+      </div>
+      <div class="spec-row">
+        <div class="k">Concurrency</div>
+        <div class="v">Work-Stealing/Sharing Schedulers, Lock-Aware/Lock-Free Concurrency, Receiver-Initiated Stealing, Adaptive Task Granularity</div>
+      </div>
+      <div class="spec-row">
+        <div class="k">Hardware Profiling</div>
+        <div class="v">Hardware Performance Counters (JPI, PMU), Sampling-Rate Optimization, CUDA Driver API Interception, CUBIN/SASS Extraction</div>
+      </div>
+      <div class="spec-row">
+        <div class="k">Systems / Languages</div>
+        <div class="v">C/C++, Python, eBPF, Linux Kernel, Multithreading, Parallel Runtimes, Scheduling, Energy Efficiency</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="experience">
+    <div class="section-head">
+      <span class="idx mono">04</span>
+      <h2>Experience</h2>
+    </div>
+    <div class="exp-entry">
+      <div class="top">
+        <h3>Research Assistant</h3>
+        <span class="period">Jan 2025 – Present</span>
+      </div>
+      <div class="org">Network and Systems Lab, IIIT-Delhi</div>
+      <ul>
+        <li>Systems research on GPU memory tracing, NCCL kernel profiling, and hardware-software co-design for large-scale AI workloads.</li>
+        <li>Built GPU performance instrumentation and profiling tooling using CUPTI, NVBit, and eBPF-based workflows — work led to a peer-reviewed publication at ACM SIGCOMM '26 (MemNetAI).</li>
+        <li>Explored datacenter networking, congestion control, and load balancing problems relevant to AI/ML workloads.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="awards">
+    <div class="section-head">
+      <span class="idx mono">05</span>
+      <h2>Education &amp; Awards</h2>
+    </div>
+    <div class="awards">
+      <div><span>M.Tech CSE — IIIT-Delhi</span><span class="val">Jul 2024 – Jul 2026</span></div>
+      <div><span>Open Philanthropy Grantee</span><span class="val">2023</span></div>
+      <div><span>GATE CSE 2024</span><span class="val">98.52 percentile</span></div>
+      <div><span>AIR-2 DUET — MSc Informatics</span><span class="val">2021</span></div>
+      <div><span>AIR-1 JMI / AIR-2 DUET — MSc Electronics</span><span class="val">2020</span></div>
+    </div>
+  </section>
+
+  <section id="activity">
+    <div class="section-head">
+      <span class="idx mono">06</span>
+      <h2>In the News / Activity</h2>
+    </div>
+    <div class="trace">
+      <div class="trace-body" style="padding-top:16px;">
+        <ul>
+          <li>Co-presented "Enabling Hardware-Software Co-Design for Large-Scale AI Systems via Fine-Grained GPU Memory Tracing" at <strong>ACM SIGCOMM 2026 — MemNetAI Workshop</strong>, Denver, CO.</li>
+          <li>Completed a course with <strong>Marvell Technology &amp; IIIT-Delhi</strong>, developing a low-overhead tracing and analysis system for GPUs.</li>
+          <li>Participated in <strong>HiPC 2025</strong> (IEEE International Conference on High Performance Computing, Data, and Analytics).</li>
+          <li>Volunteered at <strong>InDoSys 2026</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer id="contact">
+    <div class="prompt">$ <span class="amber">open</span> --channel=preferred</div>
+    <div class="contact-links">
+      <a href="mailto:rajatbhardwajdelhi@gmail.com">Email</a>
+      <a href="https://www.linkedin.com/in/rb777" target="_blank">LinkedIn</a>
+      <a href="tel:+917678440840">+91 76784 40840</a>
+    </div>
+    <div class="end">EOF — last built 2026</div>
+  </footer>
+
+</div>
+
+<script>
+  const lines = [
+    { tag: '[boot]', text: 'initializing profile...', cls: '' },
+    { tag: '[ok]', text: 'loaded publication: ACM SIGCOMM \'26 · MemNetAI', cls: 'ok' },
+    { tag: '[ok]', text: 'loaded 3 projects · trace correlation, scheduling, NCCL profiling', cls: 'ok' },
+    { tag: '[info]', text: 'target: GPU Systems / Performance Engineering roles', cls: '' },
+  ];
+  const container = document.getElementById('bootLog');
+  lines.forEach((l, i) => {
+    const div = document.createElement('div');
+    div.style.animationDelay = (i * 0.28) + 's';
+    div.innerHTML = `<span class="tag ${l.cls}">${l.tag}</span>${l.text}`;
+    container.appendChild(div);
+  });
+</script>
+
+</body>
+</html>
